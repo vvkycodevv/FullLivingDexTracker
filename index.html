@@ -131,10 +131,11 @@ body::before{
   background:rgba(20,23,40,.75);border:1px solid var(--glass-border);border-radius:12px;overflow:hidden;
   flex:0 0 auto;width:calc(var(--zoom) * 520px);min-width:200px;max-width:600px;
   box-shadow:var(--shadow-sm);
-  transition:box-shadow .2s var(--ease),border-color .2s var(--ease),opacity .4s ease,transform .4s cubic-bezier(.2,0,0,1);
-  opacity:0;transform:translateY(18px);
+  transition:box-shadow .2s var(--ease),border-color .2s var(--ease);
+  animation:boxReveal 0.5s var(--ease) both;
+  animation-delay:var(--reveal-delay,0ms);
 }
-.box.visible{opacity:1;transform:translateY(0)}
+@keyframes boxReveal{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 .box:hover{box-shadow:0 8px 32px rgba(0,0,0,.5);border-color:rgba(255,255,255,.12)}
 .box-hdr{
   background:rgba(255,255,255,.03);padding:5px 12px;
@@ -482,6 +483,7 @@ function build() {
     const boxEl = document.createElement("div");
     boxEl.className = "box";
     boxEl.dataset.region = region;
+    boxEl.style.setProperty("--reveal-delay", Math.min(bi * 25, 400) + "ms");
 
     const bh = document.createElement("div");
     bh.className = "box-hdr";
@@ -879,19 +881,6 @@ if (ghConfig) { loadFromGH(); }
 
 // ─── ANIMATIONS ───
 function setupAnimations() {
-  // Staggered box reveal on scroll
-  const boxObserver = new IntersectionObserver((entries) => {
-    let delay = 0;
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        setTimeout(() => entry.target.classList.add("visible"), delay);
-        delay += 35;
-        boxObserver.unobserve(entry.target);
-      }
-    });
-  }, { rootMargin: "0px 0px -40px 0px", threshold: 0.04 });
-  document.querySelectorAll(".box").forEach(b => boxObserver.observe(b));
-
   // Nav active state on scroll
   const regionObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
