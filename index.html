@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Living Dex Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0c0e1a;--card:#141728;--hdr:#1b1f38;
+  --accent:#e94560;--accent2:#7c6ff7;--text:#e8eaf6;--dim:#8892b0;
+  --border:#1e2344;--green:#4ade80;--highlight:#fbbf24;--zoom:0.7;
+  --glass:rgba(255,255,255,0.03);--glass-border:rgba(255,255,255,0.07);
+  --shadow-sm:0 2px 8px rgba(0,0,0,.3);--shadow:0 8px 32px rgba(0,0,0,.4);
+  --shadow-lg:0 20px 60px rgba(0,0,0,.55);
+  --ease:cubic-bezier(.4,0,.2,1);--spring:cubic-bezier(.34,1.56,.64,1);
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:14px;line-height:1.5;overflow-x:hidden}
+/* AMBIENT BACKGROUND */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 15% 15%,rgba(233,69,96,.07) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 60% at 85% 85%,rgba(124,111,247,.07) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 40% at 50% 0%,rgba(0,180,216,.04) 0%,transparent 70%);
+  animation:ambientPulse 12s ease-in-out infinite alternate;
+}
+@keyframes ambientPulse{from{opacity:.5}to{opacity:1}}
+/* TOPBAR */
+.topbar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(12,14,26,.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  padding:10px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  border-bottom:1px solid var(--glass-border);box-shadow:0 4px 24px rgba(0,0,0,.4);
+}
+.topbar h1{
+  font-size:1.1rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap;
+  background:linear-gradient(120deg,#e94560 0%,#ff8c69 45%,#7c6ff7 100%);
+  background-size:200% auto;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:gradientFlow 4s linear infinite;
+}
+@keyframes gradientFlow{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+/* SEARCH */
+.search-wrap{position:relative;flex:1;min-width:180px;max-width:380px}
+.search-wrap input{
+  width:100%;padding:8px 14px 8px 36px;border:1px solid var(--border);border-radius:10px;
+  background:rgba(255,255,255,.04);color:var(--text);font-size:.85rem;font-family:inherit;outline:none;
+  transition:border-color .2s var(--ease),box-shadow .2s var(--ease),background .2s var(--ease);
+}
+.search-wrap input:focus{border-color:var(--accent);background:rgba(233,69,96,.06);box-shadow:0 0 0 3px rgba(233,69,96,.12)}
+.search-wrap input::placeholder{color:var(--dim)}
+.search-wrap .ico{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--dim);font-size:.9rem;pointer-events:none;transition:color .2s var(--ease)}
+.search-wrap:focus-within .ico{color:var(--accent)}
+.sres{
+  position:absolute;top:calc(100% + 6px);left:0;right:0;background:#171a30;
+  border:1px solid var(--glass-border);border-radius:12px;max-height:300px;overflow-y:auto;
+  display:none;z-index:200;box-shadow:var(--shadow-lg);
+}
+.sres.open{display:block;animation:dropIn .15s var(--ease)}
+@keyframes dropIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.sri{padding:8px 14px;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:.84rem;border-bottom:1px solid rgba(255,255,255,.04);transition:background .12s var(--ease)}
+.sri:last-child{border-bottom:none}
+.sri:hover,.sri.act{background:rgba(233,69,96,.1)}
+.sri img{width:36px;height:36px;object-fit:contain}
+.sri .sn{color:var(--dim);font-size:.72rem;min-width:40px;font-variant-numeric:tabular-nums}
+.sri .caught-badge{color:var(--green);margin-left:auto;font-size:.8rem}
+/* STATS */
+.stats{font-size:.78rem;color:var(--dim);white-space:nowrap;margin-left:auto;text-align:right}
+.stats b{color:var(--text);font-weight:600}
+.pbar{width:120px;height:5px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden;margin-top:4px}
+.pfill{
+  height:100%;border-radius:99px;transition:width .5s var(--ease);
+  background:linear-gradient(90deg,#e94560,#ff8c69,#fbbf24,#e94560);background-size:300% 100%;
+  animation:shimmerBar 2.5s linear infinite;
+}
+@keyframes shimmerBar{0%{background-position:100% 0}100%{background-position:-200% 0}}
+/* ZOOM */
+.zoom-wrap{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.zoom-wrap label{font-size:.62rem;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.zoom-wrap input[type=range]{width:85px;accent-color:var(--accent);cursor:pointer}
+.zoom-wrap .zval{font-size:.72rem;color:var(--accent);min-width:30px;text-align:center;font-weight:600}
+/* LAYOUT BTNS */
+.layout-btns{display:flex;gap:2px}
+.layout-btns button{
+  padding:4px 9px;border:1px solid var(--border);border-radius:6px;background:transparent;
+  color:var(--dim);font-size:.62rem;font-family:inherit;font-weight:600;cursor:pointer;
+  transition:all .15s var(--ease);text-transform:uppercase;letter-spacing:.04em;
+}
+.layout-btns button.active,.layout-btns button:hover{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 0 12px rgba(233,69,96,.3)}
+/* BUTTONS */
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.btn{
+  padding:6px 12px;border:1px solid var(--border);border-radius:8px;
+  background:rgba(255,255,255,.04);color:var(--text);
+  font-size:.72rem;font-family:inherit;font-weight:500;cursor:pointer;
+  transition:all .18s var(--ease);white-space:nowrap;
+}
+.btn:hover{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 0 16px rgba(233,69,96,.35);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+/* SYNC */
+.sync-indicator{font-size:.62rem;color:var(--dim);display:flex;align-items:center;gap:5px}
+.sync-indicator .dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2);display:inline-block;transition:background .2s}
+.sync-indicator .dot.ok{background:var(--green);box-shadow:0 0 6px rgba(74,222,128,.5)}
+.sync-indicator .dot.err{background:#f87171;box-shadow:0 0 6px rgba(248,113,113,.5)}
+.sync-indicator .dot.busy{background:#fbbf24;animation:dotPulse .8s ease-in-out infinite}
+@keyframes dotPulse{0%,100%{opacity:1;box-shadow:0 0 5px rgba(251,191,36,.5)}50%{opacity:.3;box-shadow:none}}
+/* MAIN */
+.container{max-width:100%;margin:0 auto;padding:20px 20px 20px 52px;position:relative;z-index:1}
+/* REGIONS */
+.region{margin-bottom:28px}
+.region-hdr{
+  font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;
+  padding:7px 14px;
+  background:linear-gradient(90deg,rgba(255,255,255,.04),transparent);
+  border-left:3px solid var(--accent);margin-bottom:12px;border-radius:0 10px 10px 0;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.region-hdr .rcount{
+  font-size:.67rem;color:var(--dim);font-weight:500;
+  background:rgba(255,255,255,.05);padding:2px 9px;border-radius:99px;
+  border:1px solid var(--glass-border);font-variant-numeric:tabular-nums;
+}
+/* BOXES */
+.boxes-wrap{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.box{
+  background:rgba(20,23,40,.75);border:1px solid var(--glass-border);border-radius:12px;overflow:hidden;
+  flex:0 0 auto;width:calc(var(--zoom) * 520px);min-width:200px;max-width:600px;
+  box-shadow:var(--shadow-sm);
+  transition:box-shadow .2s var(--ease),border-color .2s var(--ease),opacity .4s ease,transform .4s cubic-bezier(.2,0,0,1);
+  opacity:0;transform:translateY(18px);
+}
+.box.visible{opacity:1;transform:translateY(0)}
+.box:hover{box-shadow:0 8px 32px rgba(0,0,0,.5);border-color:rgba(255,255,255,.12)}
+.box-hdr{
+  background:rgba(255,255,255,.03);padding:5px 12px;
+  font-size:calc(var(--zoom) * .55rem + .22rem);color:var(--dim);
+  display:flex;justify-content:space-between;align-items:center;
+  font-weight:500;border-bottom:1px solid var(--glass-border);
+}
+.box-hdr .bc{font-size:.65rem;background:rgba(255,255,255,.05);padding:1px 7px;border-radius:99px;font-variant-numeric:tabular-nums}
+/* GRID */
+.box-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;padding:4px}
+/* SLOTS */
+.slot{
+  position:relative;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-start;cursor:pointer;border-radius:6px;
+  transition:transform .18s var(--spring),background .12s ease;
+  padding:3px 1px 2px;user-select:none;-webkit-user-select:none;overflow:visible;
+}
+.slot::before{
+  content:'';position:absolute;inset:0;border-radius:6px;opacity:0;transition:opacity .15s ease;
+  background:radial-gradient(ellipse at 50% 65%,rgba(233,69,96,.22),transparent 72%);
+}
+.slot:hover{transform:translateY(-4px) scale(1.08);z-index:10}
+.slot:hover::before{opacity:1}
+.slot:active{transform:scale(.9);transition:transform .07s ease}
+.slot img{
+  width:72%;aspect-ratio:1;object-fit:contain;
+  transition:filter .22s ease,opacity .22s ease,transform .18s ease;
+  pointer-events:none;flex-shrink:0;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));
+}
+.slot:hover img{filter:drop-shadow(0 4px 14px rgba(233,69,96,.45));transform:translateY(-1px)}
+.slot .nm{
+  font-size:clamp(5px,calc(var(--zoom) * .38rem + .1rem),10px);text-align:center;color:var(--dim);
+  line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;
+  pointer-events:none;margin-top:2px;flex-shrink:0;font-weight:400;
+}
+.slot .num{font-size:clamp(4px,calc(var(--zoom) * .25rem + .06rem),8px);color:rgba(255,255,255,.18);pointer-events:none;flex-shrink:0;font-variant-numeric:tabular-nums}
+/* CAUGHT */
+.slot.caught img{filter:grayscale(1) brightness(.28) opacity(.5)}
+.slot.caught .nm{color:rgba(255,255,255,.18)}
+.slot.caught::after{
+  content:"\2713";position:absolute;top:2px;right:3px;
+  font-size:calc(var(--zoom) * .45rem + .2rem);color:var(--green);font-weight:700;
+  text-shadow:0 0 8px rgba(74,222,128,.7);
+  animation:checkPop .3s var(--spring);
+}
+@keyframes checkPop{from{transform:scale(0) rotate(-30deg);opacity:0}to{transform:scale(1) rotate(0deg);opacity:1}}
+/* POP ANIMATION */
+.slot.popping{animation:slotPop .35s var(--spring)}
+@keyframes slotPop{0%{transform:scale(1)}30%{transform:scale(.82)}65%{transform:scale(1.18)}85%{transform:scale(.97)}100%{transform:scale(1)}}
+/* HIGHLIGHT */
+.slot.hl{animation:hlGlow 1.8s ease-in-out;box-shadow:0 0 16px 4px rgba(251,191,36,.45);background:rgba(251,191,36,.1);border-radius:6px}
+@keyframes hlGlow{0%,100%{box-shadow:0 0 8px 2px rgba(251,191,36,.3)}50%{box-shadow:0 0 24px 8px rgba(251,191,36,.65)}}
+/* EMPTY */
+.slot.empty{cursor:default;opacity:.1}
+.slot.empty:hover{transform:none;background:none}
+.slot.empty::before{display:none}
+/* SPARKLES */
+.sparkle{
+  position:fixed;border-radius:50%;pointer-events:none;z-index:9999;
+  animation:sparkFly .55s cubic-bezier(.4,0,1,1) forwards;
+}
+@keyframes sparkFly{0%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(0);opacity:0}}
+/* BTT */
+.btt{
+  position:fixed;bottom:24px;right:24px;width:42px;height:42px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;
+  font-size:1rem;cursor:pointer;display:none;align-items:center;justify-content:center;
+  box-shadow:0 4px 16px rgba(233,69,96,.4);z-index:100;
+  transition:transform .18s var(--spring),box-shadow .18s var(--ease);
+}
+.btt.vis{display:flex;animation:bttPop .25s var(--spring)}
+.btt:hover{transform:translateY(-3px) scale(1.08);box-shadow:0 8px 24px rgba(233,69,96,.5)}
+.btt:active{transform:scale(.93)}
+@keyframes bttPop{from{opacity:0;transform:scale(.5) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+/* NAV SIDEBAR */
+.gen-nav{
+  position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:90;
+  display:flex;flex-direction:column;gap:4px;padding:8px 5px;
+  background:rgba(12,14,26,.8);backdrop-filter:blur(10px);
+  border-radius:0 10px 10px 0;border:1px solid var(--glass-border);border-left:none;
+}
+.gen-nav a{
+  display:flex;align-items:center;width:8px;height:20px;border-radius:99px;
+  cursor:pointer;overflow:hidden;white-space:nowrap;
+  transition:width .2s var(--ease),opacity .2s ease;
+}
+.gen-nav a:hover{width:90px;padding-right:8px}
+.gen-nav a.nav-active{opacity:1;filter:brightness(1.4);box-shadow:0 0 8px rgba(255,255,255,.3)}
+.gen-nav a .tip{
+  display:block;overflow:hidden;max-width:0;opacity:0;
+  font-size:.6rem;color:#fff;font-weight:600;padding-left:6px;
+  transition:max-width .2s var(--ease),opacity .15s ease;pointer-events:none;
+}
+.gen-nav a:hover .tip{max-width:80px;opacity:1}
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.2)}
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);z-index:300;display:none;align-items:center;justify-content:center}
+.modal-bg.open{display:flex;animation:modalBgIn .2s ease}
+@keyframes modalBgIn{from{opacity:0}to{opacity:1}}
+.modal{
+  background:#13162a;border:1px solid var(--glass-border);border-radius:16px;
+  padding:28px;width:90%;max-width:420px;color:var(--text);
+  box-shadow:var(--shadow-lg);animation:modalIn .25s var(--spring);
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.modal h2{font-size:.95rem;font-weight:700;margin-bottom:16px;background:linear-gradient(90deg,#e94560,#ff8c69);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.modal label{display:block;font-size:.68rem;color:var(--dim);font-weight:600;margin:12px 0 5px;text-transform:uppercase;letter-spacing:.04em}
+.modal input[type=text],.modal input[type=password]{
+  width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:8px;
+  background:rgba(255,255,255,.04);color:var(--text);font-size:.84rem;font-family:inherit;outline:none;
+  transition:border-color .2s var(--ease),box-shadow .2s var(--ease);
+}
+.modal input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(233,69,96,.12)}
+.modal .hint{font-size:.63rem;color:#555;margin-top:4px}
+.modal .modal-actions{display:flex;gap:8px;margin-top:20px;justify-content:flex-end}
+.modal .modal-actions button{padding:8px 18px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:.77rem;font-family:inherit;font-weight:500;transition:all .15s var(--ease)}
+.modal .save-btn{background:var(--accent);color:#fff;border-color:var(--accent)}
+.modal .save-btn:hover{background:#c73850;box-shadow:0 0 16px rgba(233,69,96,.4);transform:translateY(-1px)}
+.modal .cancel-btn{background:transparent;color:var(--dim)}
+.modal .cancel-btn:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.modal .test-msg{font-size:.72rem;margin-top:10px;min-height:18px}
+/* RESPONSIVE */
+@media(max-width:600px){.box-grid{grid-template-columns:repeat(5,1fr)}.topbar{padding:8px;gap:6px}.topbar h1{font-size:.95rem}.gen-nav{display:none}.zoom-wrap{display:none}.layout-btns{display:none}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>&#x1F4E6; My Living Dex</h1>
+  <div class="search-wrap">
+    <span class="ico">&#128269;</span>
+    <input type="text" id="si" placeholder="Search Pokemon... ( / )" autocomplete="off" />
+    <div class="sres" id="sr"></div>
+  </div>
+  <div class="stats">
+    <b id="cc">0</b> / <span id="tc">0</span> caught
+    <div class="pbar"><div class="pfill" id="pb" style="width:0%"></div></div>
+  </div>
+  <div class="zoom-wrap">
+    <label>Zoom</label>
+    <input type="range" id="zoomSlider" min="25" max="130" value="70" step="5" />
+    <span class="zval" id="zoomVal">70%</span>
+  </div>
+  <div class="layout-btns">
+    <button id="lbFlow" class="active" onclick="setLayout('flow')" title="Flowing boxes">Flow</button>
+    <button id="lbSingle" onclick="setLayout('single')" title="One box per row">Single</button>
+  </div>
+  <div class="actions">
+    <button class="btn" onclick="bulkMark(true)">Catch All</button>
+    <button class="btn" onclick="bulkMark(false)">Release All</button>
+    <button class="btn" onclick="exportD()">Export</button>
+    <button class="btn" onclick="importD()">Import</button>
+    <button class="btn" onclick="openGHModal()" title="GitHub Sync Settings">&#9881; GitHub</button>
+  </div>
+  <div class="sync-indicator" id="syncStatus">
+    <span class="dot" id="syncDot"></span>
+    <span id="syncText">Local only</span>
+  </div>
+</div>
+
+<!-- GitHub Settings Modal -->
+<div class="modal-bg" id="ghModal">
+  <div class="modal">
+    <h2>&#9881; GitHub Sync Settings</h2>
+    <p style="font-size:.78rem;color:var(--dim);margin-bottom:8px">Save your progress to a file in your GitHub repo so it persists across devices.</p>
+    <label>GitHub Personal Access Token</label>
+    <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxx" />
+    <div class="hint">Needs <b>repo</b> scope. Create one at github.com/settings/tokens</div>
+    <label>Repository (owner/repo)</label>
+    <input type="text" id="ghRepo" placeholder="username/livingdex" />
+    <label>File path in repo</label>
+    <input type="text" id="ghPath" value="progress.json" placeholder="progress.json" />
+    <label>Branch</label>
+    <input type="text" id="ghBranch" value="main" placeholder="main" />
+    <div class="test-msg" id="ghTestMsg"></div>
+    <div class="modal-actions">
+      <button class="cancel-btn" onclick="closeGHModal()">Cancel</button>
+      <button class="cancel-btn" onclick="testGH()">Test</button>
+      <button class="save-btn" onclick="saveGHSettings()">Save & Sync</button>
+    </div>
+  </div>
+</div>
+
+<nav class="gen-nav" id="gnav"></nav>
+<div class="container" id="root"></div>
+<button class="btt" id="btt" onclick="window.scrollTo({top:0,behavior:'smooth'})">&uarr;</button>
+
+<script>
+// ─── SPRITE CDN ───
+const CDN = "https://static.pokepc.net/images/pokemon/home3d-icon/regular/";
+const VER = "?v=20260515";
+const spriteUrl = id => CDN + id + ".webp" + VER;
+
+// ─── NAME MAP (dex# → name) ───
+const N={1:"Bulbasaur",2:"Ivysaur",3:"Venusaur",4:"Charmander",5:"Charmeleon",6:"Charizard",7:"Squirtle",8:"Wartortle",9:"Blastoise",10:"Caterpie",11:"Metapod",12:"Butterfree",13:"Weedle",14:"Kakuna",15:"Beedrill",16:"Pidgey",17:"Pidgeotto",18:"Pidgeot",19:"Rattata",20:"Raticate",21:"Spearow",22:"Fearow",23:"Ekans",24:"Arbok",25:"Pikachu",26:"Raichu",27:"Sandshrew",28:"Sandslash",29:"Nidoran♀",30:"Nidorina",31:"Nidoqueen",32:"Nidoran♂",33:"Nidorino",34:"Nidoking",35:"Clefairy",36:"Clefable",37:"Vulpix",38:"Ninetales",39:"Jigglypuff",40:"Wigglytuff",41:"Zubat",42:"Golbat",43:"Oddish",44:"Gloom",45:"Vileplume",46:"Paras",47:"Parasect",48:"Venonat",49:"Venomoth",50:"Diglett",51:"Dugtrio",52:"Meowth",53:"Persian",54:"Psyduck",55:"Golduck",56:"Mankey",57:"Primeape",58:"Growlithe",59:"Arcanine",60:"Poliwag",61:"Poliwhirl",62:"Poliwrath",63:"Abra",64:"Kadabra",65:"Alakazam",66:"Machop",67:"Machoke",68:"Machamp",69:"Bellsprout",70:"Weepinbell",71:"Victreebel",72:"Tentacool",73:"Tentacruel",74:"Geodude",75:"Graveler",76:"Golem",77:"Ponyta",78:"Rapidash",79:"Slowpoke",80:"Slowbro",81:"Magnemite",82:"Magneton",83:"Farfetch'd",84:"Doduo",85:"Dodrio",86:"Seel",87:"Dewgong",88:"Grimer",89:"Muk",90:"Shellder",91:"Cloyster",92:"Gastly",93:"Haunter",94:"Gengar",95:"Onix",96:"Drowzee",97:"Hypno",98:"Krabby",99:"Kingler",100:"Voltorb",101:"Electrode",102:"Exeggcute",103:"Exeggutor",104:"Cubone",105:"Marowak",106:"Hitmonlee",107:"Hitmonchan",108:"Lickitung",109:"Koffing",110:"Weezing",111:"Rhyhorn",112:"Rhydon",113:"Chansey",114:"Tangela",115:"Kangaskhan",116:"Horsea",117:"Seadra",118:"Goldeen",119:"Seaking",120:"Staryu",121:"Starmie",122:"Mr. Mime",123:"Scyther",124:"Jynx",125:"Electabuzz",126:"Magmar",127:"Pinsir",128:"Tauros",129:"Magikarp",130:"Gyarados",131:"Lapras",132:"Ditto",133:"Eevee",134:"Vaporeon",135:"Jolteon",136:"Flareon",137:"Porygon",138:"Omanyte",139:"Omastar",140:"Kabuto",141:"Kabutops",142:"Aerodactyl",143:"Snorlax",144:"Articuno",145:"Zapdos",146:"Moltres",147:"Dratini",148:"Dragonair",149:"Dragonite",150:"Mewtwo",151:"Mew",152:"Chikorita",153:"Bayleef",154:"Meganium",155:"Cyndaquil",156:"Quilava",157:"Typhlosion",158:"Totodile",159:"Croconaw",160:"Feraligatr",161:"Sentret",162:"Furret",163:"Hoothoot",164:"Noctowl",165:"Ledyba",166:"Ledian",167:"Spinarak",168:"Ariados",169:"Crobat",170:"Chinchou",171:"Lanturn",172:"Pichu",173:"Cleffa",174:"Igglybuff",175:"Togepi",176:"Togetic",177:"Natu",178:"Xatu",179:"Mareep",180:"Flaaffy",181:"Ampharos",182:"Bellossom",183:"Marill",184:"Azumarill",185:"Sudowoodo",186:"Politoed",187:"Hoppip",188:"Skiploom",189:"Jumpluff",190:"Aipom",191:"Sunkern",192:"Sunflora",193:"Yanma",194:"Wooper",195:"Quagsire",196:"Espeon",197:"Umbreon",198:"Murkrow",199:"Slowking",200:"Misdreavus",201:"Unown",202:"Wobbuffet",203:"Girafarig",204:"Pineco",205:"Forretress",206:"Dunsparce",207:"Gligar",208:"Steelix",209:"Snubbull",210:"Granbull",211:"Qwilfish",212:"Scizor",213:"Shuckle",214:"Heracross",215:"Sneasel",216:"Teddiursa",217:"Ursaring",218:"Slugma",219:"Magcargo",220:"Swinub",221:"Piloswine",222:"Corsola",223:"Remoraid",224:"Octillery",225:"Delibird",226:"Mantine",227:"Skarmory",228:"Houndour",229:"Houndoom",230:"Kingdra",231:"Phanpy",232:"Donphan",233:"Porygon2",234:"Stantler",235:"Smeargle",236:"Tyrogue",237:"Hitmontop",238:"Smoochum",239:"Elekid",240:"Magby",241:"Miltank",242:"Blissey",243:"Raikou",244:"Entei",245:"Suicune",246:"Larvitar",247:"Pupitar",248:"Tyranitar",249:"Lugia",250:"Ho-Oh",251:"Celebi",252:"Treecko",253:"Grovyle",254:"Sceptile",255:"Torchic",256:"Combusken",257:"Blaziken",258:"Mudkip",259:"Marshtomp",260:"Swampert",261:"Poochyena",262:"Mightyena",263:"Zigzagoon",264:"Linoone",265:"Wurmple",266:"Silcoon",267:"Beautifly",268:"Cascoon",269:"Dustox",270:"Lotad",271:"Lombre",272:"Ludicolo",273:"Seedot",274:"Nuzleaf",275:"Shiftry",276:"Taillow",277:"Swellow",278:"Wingull",279:"Pelipper",280:"Ralts",281:"Kirlia",282:"Gardevoir",283:"Surskit",284:"Masquerain",285:"Shroomish",286:"Breloom",287:"Slakoth",288:"Vigoroth",289:"Slaking",290:"Nincada",291:"Ninjask",292:"Shedinja",293:"Whismur",294:"Loudred",295:"Exploud",296:"Makuhita",297:"Hariyama",298:"Azurill",299:"Nosepass",300:"Skitty",301:"Delcatty",302:"Sableye",303:"Mawile",304:"Aron",305:"Lairon",306:"Aggron",307:"Meditite",308:"Medicham",309:"Electrike",310:"Manectric",311:"Plusle",312:"Minun",313:"Volbeat",314:"Illumise",315:"Roselia",316:"Gulpin",317:"Swalot",318:"Carvanha",319:"Sharpedo",320:"Wailmer",321:"Wailord",322:"Numel",323:"Camerupt",324:"Torkoal",325:"Spoink",326:"Grumpig",327:"Spinda",328:"Trapinch",329:"Vibrava",330:"Flygon",331:"Cacnea",332:"Cacturne",333:"Swablu",334:"Altaria",335:"Zangoose",336:"Seviper",337:"Lunatone",338:"Solrock",339:"Barboach",340:"Whiscash",341:"Corphish",342:"Crawdaunt",343:"Baltoy",344:"Claydol",345:"Lileep",346:"Cradily",347:"Anorith",348:"Armaldo",349:"Feebas",350:"Milotic",351:"Castform",352:"Kecleon",353:"Shuppet",354:"Banette",355:"Duskull",356:"Dusclops",357:"Tropius",358:"Chimecho",359:"Absol",360:"Wynaut",361:"Snorunt",362:"Glalie",363:"Spheal",364:"Sealeo",365:"Walrein",366:"Clamperl",367:"Huntail",368:"Gorebyss",369:"Relicanth",370:"Luvdisc",371:"Bagon",372:"Shelgon",373:"Salamence",374:"Beldum",375:"Metang",376:"Metagross",377:"Regirock",378:"Regice",379:"Registeel",380:"Latias",381:"Latios",382:"Kyogre",383:"Groudon",384:"Rayquaza",385:"Jirachi",386:"Deoxys",387:"Turtwig",388:"Grotle",389:"Torterra",390:"Chimchar",391:"Monferno",392:"Infernape",393:"Piplup",394:"Prinplup",395:"Empoleon",396:"Starly",397:"Staravia",398:"Staraptor",399:"Bidoof",400:"Bibarel",401:"Kricketot",402:"Kricketune",403:"Shinx",404:"Luxio",405:"Luxray",406:"Budew",407:"Roserade",408:"Cranidos",409:"Rampardos",410:"Shieldon",411:"Bastiodon",412:"Burmy",413:"Wormadam",414:"Mothim",415:"Combee",416:"Vespiquen",417:"Pachirisu",418:"Buizel",419:"Floatzel",420:"Cherubi",421:"Cherrim",422:"Shellos",423:"Gastrodon",424:"Ambipom",425:"Drifloon",426:"Drifblim",427:"Buneary",428:"Lopunny",429:"Mismagius",430:"Honchkrow",431:"Glameow",432:"Purugly",433:"Chingling",434:"Stunky",435:"Skuntank",436:"Bronzor",437:"Bronzong",438:"Bonsly",439:"Mime Jr.",440:"Happiny",441:"Chatot",442:"Spiritomb",443:"Gible",444:"Gabite",445:"Garchomp",446:"Munchlax",447:"Riolu",448:"Lucario",449:"Hippopotas",450:"Hippowdon",451:"Skorupi",452:"Drapion",453:"Croagunk",454:"Toxicroak",455:"Carnivine",456:"Finneon",457:"Lumineon",458:"Mantyke",459:"Snover",460:"Abomasnow",461:"Weavile",462:"Magnezone",463:"Lickilicky",464:"Rhyperior",465:"Tangrowth",466:"Electivire",467:"Magmortar",468:"Togekiss",469:"Yanmega",470:"Leafeon",471:"Glaceon",472:"Gliscor",473:"Mamoswine",474:"Porygon-Z",475:"Gallade",476:"Probopass",477:"Dusknoir",478:"Froslass",479:"Rotom",480:"Uxie",481:"Mesprit",482:"Azelf",483:"Dialga",484:"Palkia",485:"Heatran",486:"Regigigas",487:"Giratina",488:"Cresselia",489:"Phione",490:"Manaphy",491:"Darkrai",492:"Shaymin",493:"Arceus",494:"Victini",495:"Snivy",496:"Servine",497:"Serperior",498:"Tepig",499:"Pignite",500:"Emboar",501:"Oshawott",502:"Dewott",503:"Samurott",504:"Patrat",505:"Watchog",506:"Lillipup",507:"Herdier",508:"Stoutland",509:"Purrloin",510:"Liepard",511:"Pansage",512:"Simisage",513:"Pansear",514:"Simisear",515:"Panpour",516:"Simipour",517:"Munna",518:"Musharna",519:"Pidove",520:"Tranquill",521:"Unfezant",522:"Blitzle",523:"Zebstrika",524:"Roggenrola",525:"Boldore",526:"Gigalith",527:"Woobat",528:"Swoobat",529:"Drilbur",530:"Excadrill",531:"Audino",532:"Timburr",533:"Gurdurr",534:"Conkeldurr",535:"Tympole",536:"Palpitoad",537:"Seismitoad",538:"Throh",539:"Sawk",540:"Sewaddle",541:"Swadloon",542:"Leavanny",543:"Venipede",544:"Whirlipede",545:"Scolipede",546:"Cottonee",547:"Whimsicott",548:"Petilil",549:"Lilligant",550:"Basculin",551:"Sandile",552:"Krokorok",553:"Krookodile",554:"Darumaka",555:"Darmanitan",556:"Maractus",557:"Dwebble",558:"Crustle",559:"Scraggy",560:"Scrafty",561:"Sigilyph",562:"Yamask",563:"Cofagrigus",564:"Tirtouga",565:"Carracosta",566:"Archen",567:"Archeops",568:"Trubbish",569:"Garbodor",570:"Zorua",571:"Zoroark",572:"Minccino",573:"Cinccino",574:"Gothita",575:"Gothorita",576:"Gothitelle",577:"Solosis",578:"Duosion",579:"Reuniclus",580:"Ducklett",581:"Swanna",582:"Vanillite",583:"Vanillish",584:"Vanilluxe",585:"Deerling",586:"Sawsbuck",587:"Emolga",588:"Karrablast",589:"Escavalier",590:"Foongus",591:"Amoonguss",592:"Frillish",593:"Jellicent",594:"Alomomola",595:"Joltik",596:"Galvantula",597:"Ferroseed",598:"Ferrothorn",599:"Klink",600:"Klang",601:"Klinklang",602:"Tynamo",603:"Eelektrik",604:"Eelektross",605:"Elgyem",606:"Beheeyem",607:"Litwick",608:"Lampent",609:"Chandelure",610:"Axew",611:"Fraxure",612:"Haxorus",613:"Cubchoo",614:"Beartic",615:"Cryogonal",616:"Shelmet",617:"Accelgor",618:"Stunfisk",619:"Mienfoo",620:"Mienshao",621:"Druddigon",622:"Golett",623:"Golurk",624:"Pawniard",625:"Bisharp",626:"Bouffalant",627:"Rufflet",628:"Braviary",629:"Vullaby",630:"Mandibuzz",631:"Heatmor",632:"Durant",633:"Deino",634:"Zweilous",635:"Hydreigon",636:"Larvesta",637:"Volcarona",638:"Cobalion",639:"Terrakion",640:"Virizion",641:"Tornadus",642:"Thundurus",643:"Reshiram",644:"Zekrom",645:"Landorus",646:"Kyurem",647:"Keldeo",648:"Meloetta",649:"Genesect",650:"Chespin",651:"Quilladin",652:"Chesnaught",653:"Fennekin",654:"Braixen",655:"Delphox",656:"Froakie",657:"Frogadier",658:"Greninja",659:"Bunnelby",660:"Diggersby",661:"Fletchling",662:"Fletchinder",663:"Talonflame",664:"Scatterbug",665:"Spewpa",666:"Vivillon",667:"Litleo",668:"Pyroar",669:"Flabebe",670:"Floette",671:"Florges",672:"Skiddo",673:"Gogoat",674:"Pancham",675:"Pangoro",676:"Furfrou",677:"Espurr",678:"Meowstic",679:"Honedge",680:"Doublade",681:"Aegislash",682:"Spritzee",683:"Aromatisse",684:"Swirlix",685:"Slurpuff",686:"Inkay",687:"Malamar",688:"Binacle",689:"Barbaracle",690:"Skrelp",691:"Dragalge",692:"Clauncher",693:"Clawitzer",694:"Helioptile",695:"Heliolisk",696:"Tyrunt",697:"Tyrantrum",698:"Amaura",699:"Aurorus",700:"Sylveon",701:"Hawlucha",702:"Dedenne",703:"Carbink",704:"Goomy",705:"Sliggoo",706:"Goodra",707:"Klefki",708:"Phantump",709:"Trevenant",710:"Pumpkaboo",711:"Gourgeist",712:"Bergmite",713:"Avalugg",714:"Noibat",715:"Noivern",716:"Xerneas",717:"Yveltal",718:"Zygarde",719:"Diancie",720:"Hoopa",721:"Volcanion",722:"Rowlet",723:"Dartrix",724:"Decidueye",725:"Litten",726:"Torracat",727:"Incineroar",728:"Popplio",729:"Brionne",730:"Primarina",731:"Pikipek",732:"Trumbeak",733:"Toucannon",734:"Yungoos",735:"Gumshoos",736:"Grubbin",737:"Charjabug",738:"Vikavolt",739:"Crabrawler",740:"Crabominable",741:"Oricorio",742:"Cutiefly",743:"Ribombee",744:"Rockruff",745:"Lycanroc",746:"Wishiwashi",747:"Mareanie",748:"Toxapex",749:"Mudbray",750:"Mudsdale",751:"Dewpider",752:"Araquanid",753:"Fomantis",754:"Lurantis",755:"Morelull",756:"Shiinotic",757:"Salandit",758:"Salazzle",759:"Stufful",760:"Bewear",761:"Bounsweet",762:"Steenee",763:"Tsareena",764:"Comfey",765:"Oranguru",766:"Passimian",767:"Wimpod",768:"Golisopod",769:"Sandygast",770:"Palossand",771:"Pyukumuku",772:"Type: Null",773:"Silvally",774:"Minior",775:"Komala",776:"Turtonator",777:"Togedemaru",778:"Mimikyu",779:"Bruxish",780:"Drampa",781:"Dhelmise",782:"Jangmo-o",783:"Hakamo-o",784:"Kommo-o",785:"Tapu Koko",786:"Tapu Lele",787:"Tapu Bulu",788:"Tapu Fini",789:"Cosmog",790:"Cosmoem",791:"Solgaleo",792:"Lunala",793:"Nihilego",794:"Buzzwole",795:"Pheromosa",796:"Xurkitree",797:"Celesteela",798:"Kartana",799:"Guzzlord",800:"Necrozma",801:"Magearna",802:"Marshadow",803:"Poipole",804:"Naganadel",805:"Stakataka",806:"Blacephalon",807:"Zeraora",808:"Meltan",809:"Melmetal",810:"Grookey",811:"Thwackey",812:"Rillaboom",813:"Scorbunny",814:"Raboot",815:"Cinderace",816:"Sobble",817:"Drizzile",818:"Inteleon",819:"Skwovet",820:"Greedent",821:"Rookidee",822:"Corvisquire",823:"Corviknight",824:"Blipbug",825:"Dottler",826:"Orbeetle",827:"Nickit",828:"Thievul",829:"Gossifleur",830:"Eldegoss",831:"Wooloo",832:"Dubwool",833:"Chewtle",834:"Drednaw",835:"Yamper",836:"Boltund",837:"Rolycoly",838:"Carkol",839:"Coalossal",840:"Applin",841:"Flapple",842:"Appletun",843:"Silicobra",844:"Sandaconda",845:"Cramorant",846:"Arrokuda",847:"Barraskewda",848:"Toxel",849:"Toxtricity",850:"Sizzlipede",851:"Centiskorch",852:"Clobbopus",853:"Grapploct",854:"Sinistea",855:"Polteageist",856:"Hatenna",857:"Hattrem",858:"Hatterene",859:"Impidimp",860:"Morgrem",861:"Grimmsnarl",862:"Obstagoon",863:"Perrserker",864:"Cursola",865:"Sirfetch'd",866:"Mr. Rime",867:"Runerigus",868:"Milcery",869:"Alcremie",870:"Falinks",871:"Pincurchin",872:"Snom",873:"Frosmoth",874:"Stonjourner",875:"Eiscue",876:"Indeedee",877:"Morpeko",878:"Cufant",879:"Copperajah",880:"Dracozolt",881:"Arctozolt",882:"Dracovish",883:"Arctovish",884:"Duraludon",885:"Dreepy",886:"Drakloak",887:"Dragapult",888:"Zacian",889:"Zamazenta",890:"Eternatus",891:"Kubfu",892:"Urshifu",893:"Zarude",894:"Regieleki",895:"Regidrago",896:"Glastrier",897:"Spectrier",898:"Calyrex",899:"Wyrdeer",900:"Kleavor",901:"Ursaluna",902:"Basculegion",903:"Sneasler",904:"Overqwil",905:"Enamorus",906:"Sprigatito",907:"Floragato",908:"Meowscarada",909:"Fuecoco",910:"Crocalor",911:"Skeledirge",912:"Quaxly",913:"Quaxwell",914:"Quaquaval",915:"Lechonk",916:"Oinkologne",917:"Tarountula",918:"Spidops",919:"Nymble",920:"Lokix",921:"Pawmi",922:"Pawmo",923:"Pawmot",924:"Tandemaus",925:"Maushold",926:"Fidough",927:"Dachsbun",928:"Smoliv",929:"Dolliv",930:"Arboliva",931:"Squawkabilly",932:"Nacli",933:"Naclstack",934:"Garganacl",935:"Charcadet",936:"Armarouge",937:"Ceruledge",938:"Tadbulb",939:"Bellibolt",940:"Wattrel",941:"Kilowattrel",942:"Maschiff",943:"Mabosstiff",944:"Shroodle",945:"Grafaiai",946:"Bramblin",947:"Brambleghast",948:"Toedscool",949:"Toedscruel",950:"Klawf",951:"Capsakid",952:"Scovillain",953:"Rellor",954:"Rabsca",955:"Flittle",956:"Espathra",957:"Tinkatink",958:"Tinkatuff",959:"Tinkaton",960:"Wiglett",961:"Wugtrio",962:"Bombirdier",963:"Finizen",964:"Palafin",965:"Varoom",966:"Revavroom",967:"Cyclizar",968:"Orthworm",969:"Glimmet",970:"Glimmora",971:"Greavard",972:"Houndstone",973:"Flamigo",974:"Cetoddle",975:"Cetitan",976:"Veluza",977:"Dondozo",978:"Tatsugiri",979:"Annihilape",980:"Clodsire",981:"Farigiraf",982:"Dudunsparce",983:"Kingambit",984:"Great Tusk",985:"Scream Tail",986:"Brute Bonnet",987:"Flutter Mane",988:"Slither Wing",989:"Sandy Shocks",990:"Iron Treads",991:"Iron Bundle",992:"Iron Hands",993:"Iron Jugulis",994:"Iron Moth",995:"Iron Thorns",996:"Frigibax",997:"Arctibax",998:"Baxcalibur",999:"Gimmighoul",1000:"Gholdengo",1001:"Wo-Chien",1002:"Chien-Pao",1003:"Ting-Lu",1004:"Chi-Yu",1005:"Roaring Moon",1006:"Iron Valiant",1007:"Koraidon",1008:"Miraidon",1009:"Walking Wake",1010:"Iron Leaves",1011:"Dipplin",1012:"Poltchageist",1013:"Sinistcha",1014:"Okidogi",1015:"Munkidori",1016:"Fezandipiti",1017:"Ogerpon",1018:"Archaludon",1019:"Hydrapple",1020:"Gouging Fire",1021:"Raging Bolt",1022:"Iron Boulder",1023:"Iron Crown",1024:"Terapagos",1025:"Pecharunt"};
+
+// ─── FORM LABELS ───
+const FL={"f":"♀","m":"♂","alola":"Alolan","galar":"Galarian","hisui":"Hisuian","paldea":"Paldean","mega":"Mega","mega-x":"Mega X","mega-y":"Mega Y","attack":"Attack","defense":"Defense","speed":"Speed","sandy":"Sandy Cloak","trash":"Trash Cloak","east":"East Sea","sky":"Sky","therian":"Therian","resolute":"Resolute","black":"Black","white":"White","original":"Original Cap","hoenn":"Hoenn Cap","sinnoh":"Sinnoh Cap","unova":"Unova Cap","kalos":"Kalos Cap","partner":"Partner Cap","world":"World Cap","10":"10% Forme","unbound":"Unbound","midnight":"Midnight","dusk":"Dusk","pom-pom":"Pom-Pom","pau":"Pa'u","sensu":"Sensu","red":"Red","orange":"Orange","yellow":"Yellow","green":"Green","blue":"Blue","indigo":"Indigo","violet":"Violet","heart":"Heart","star":"Star","diamond":"Diamond","debutante":"Debutante","matron":"Matron","dandy":"Dandy","la-reine":"La Reine","kabuki":"Kabuki","pharaoh":"Pharaoh","white":"White","eternal":"Eternal","small":"Small","large":"Large","super":"Super","polar":"Polar","tundra":"Tundra","continental":"Continental","garden":"Garden","elegant":"Elegant","meadow":"Meadow","modern":"Modern","marine":"Marine","archipelago":"Archipelago","high-plains":"High Plains","sandstorm":"Sandstorm","river":"River","monsoon":"Monsoon","savanna":"Savanna","sun":"Sun","ocean":"Ocean","jungle":"Jungle","fancy":"Fancy","pokeball":"Poke Ball","summer":"Summer","autumn":"Autumn","winter":"Winter","blue-striped":"Blue-Striped","heat":"Heat","wash":"Wash","frost":"Frost","fan":"Fan","mow":"Mow","b":"B","c":"C","d":"D","e":"E","g":"G","h":"H","i":"I","j":"J","k":"K","l":"L","n":"N","o":"O","p":"P","q":"Q","r":"R","s":"S","t":"T","u":"U","v":"V","w":"W","x":"X","y":"Y","z":"Z","exclamation":"!","question":"?","low-key":"Low Key","rapid-strike":"Rapid Strike","ice":"Ice Rider","shadow":"Shadow Rider","crowned":"Crowned","bloodmoon":"Blood Moon","curly":"Curly","droopy":"Droopy","stretchy":"Stretchy","wellspring":"Wellspring","hearthflame":"Hearthflame","cornerstone":"Cornerstone","combat":"Combat","blaze":"Blaze","aqua":"Aqua","roaming":"Roaming","hero":"Hero","family-of-three":"Family of Three"};
+
+function getName(spriteId) {
+  const parts = spriteId.split("-");
+  const dexStr = parts[0];
+  const dex = parseInt(dexStr, 10);
+  const baseName = N[dex] || ("Unknown #" + dex);
+  if (parts.length === 1) return baseName;
+  const formKey = parts.slice(1).join("-");
+  const label = FL[formKey];
+  if (label) {
+    if (formKey === "f") return baseName + " " + label;
+    if (formKey === "m") return baseName + " " + label;
+    return baseName + " (" + label + ")";
+  }
+  return baseName + " (" + formKey + ")";
+}
+
+// ─── BOX DATA ───
+// Each box: [boxName, regionGroup, [...spriteIds]]
+const BOXES = [
+["Kanto 1","Kanto",["0001","0002","0003","0003-f","0004","0005","0006","0007","0008","0009","0010","0011","0012","0012-f","0013","0014","0015","0016","0017","0018","0019","0019-f","0020","0020-f","0021","0022","0023","0024","0025","0025-f"]],
+["Kanto 2","Kanto",["0026","0026-f","0027","0028","0029","0030","0031","0032","0033","0034","0035","0036","0037","0038","0039","0040","0041","0041-f","0042","0042-f","0043","0044","0044-f","0045","0045-f","0046","0047","0048","0049","0050"]],
+["Kanto 3","Kanto",["0051","0052","0053","0054","0055","0056","0057","0058","0059","0060","0061","0062","0063","0064","0064-f","0065","0065-f","0066","0067","0068","0069","0070","0071","0072","0073","0074","0075","0076","0077","0078"]],
+["Kanto 4","Kanto",["0079","0080","0081","0082","0083","0084","0084-f","0085","0085-f","0086","0087","0088","0089","0090","0091","0092","0093","0094","0095","0096","0097","0097-f","0098","0099","0100","0101","0102","0103","0104","0105"]],
+["Kanto 5","Kanto",["0106","0107","0108","0109","0110","0111","0111-f","0112","0112-f","0113","0114","0115","0116","0117","0118","0118-f","0119","0119-f","0120","0121","0122","0123","0123-f","0124","0125","0126","0127","0128","0129","0129-f"]],
+["Kanto 6","Kanto",["0130","0130-f","0131","0132","0133","0133-f","0134","0135","0136","0137","0138","0139","0140","0141","0142","0143","0144","0145","0146","0147","0148","0149","0150","0151"]],
+["Cap Pikachu","Kanto",["0025-original","0025-hoenn","0025-sinnoh","0025-unova","0025-kalos","0025-alola","0025-partner","0025-world"]],
+["Johto 1","Johto",["0152","0153","0154","0154-f","0155","0156","0157","0158","0159","0160","0161","0162","0163","0164","0165","0165-f","0166","0166-f","0167","0168","0169","0170","0171","0172","0173","0174","0175","0176","0177","0178"]],
+["Johto 2","Johto",["0178-f","0179","0180","0181","0182","0183","0184","0185","0185-f","0186","0186-f","0187","0188","0189","0190","0190-f","0191","0192","0193","0194","0194-f","0195","0195-f","0196","0197","0198","0198-f","0199","0200","0201"]],
+["Johto 3","Johto",["0202","0202-f","0203","0203-f","0204","0205","0206","0207","0207-f","0208","0208-f","0209","0210","0211","0212","0212-f","0213","0214","0214-f","0215","0215-f","0216","0217","0217-f","0218","0219","0220","0221","0221-f","0222"]],
+["Johto 4","Johto",["0223","0224","0225","0224-f","0226","0227","0228","0229","0229-f","0230","0231","0232","0232-f","0233","0234","0235","0236","0237","0238","0239","0240","0241","0242","0243","0244","0245","0246","0247","0248","0249"]],
+["Johto 5","Johto",["0250","0251"]],
+["Unown Dex","Johto",["0201","0201-b","0201-c","0201-d","0201-e","0201-f","0201-g","0201-h","0201-i","0201-j","0201-k","0201-l","0201-m","0201-n","0201-o","0201-p","0201-q","0201-r","0201-s","0201-t","0201-u","0201-v","0201-w","0201-x","0201-y","0201-z","0201-exclamation","0201-question"]],
+["Hoenn 1","Hoenn",["0252","0253","0254","0255","0255-f","0256","0256-f","0257","0257-f","0258","0259","0260","0261","0262","0263","0264","0265","0266","0267","0267-f","0268","0269","0269-f","0270","0271","0272","0272-f","0273","0274","0274-f"]],
+["Hoenn 2","Hoenn",["0275","0275-f","0276","0277","0278","0279","0280","0281","0282","0283","0284","0285","0286","0287","0288","0289","0290","0291","0292","0293","0294","0295","0296","0297","0298","0299","0300","0301","0302","0303"]],
+["Hoenn 3","Hoenn",["0304","0305","0306","0307","0307-f","0308","0308-f","0309","0310","0311","0312","0313","0314","0315","0315-f","0316","0316-f","0317","0317-f","0318","0319","0320","0321","0322","0322-f","0323","0323-f","0324","0325","0326"]],
+["Hoenn 4","Hoenn",["0327","0328","0329","0330","0331","0332","0332-f","0333","0334","0335","0336","0337","0338","0339","0340","0341","0342","0343","0344","0345","0346","0347","0348","0349","0350","0350-f","0351","0352","0353","0354"]],
+["Hoenn 5","Hoenn",["0355","0356","0357","0358","0359","0360","0361","0362","0363","0364","0365","0366","0367","0368","0369","0369-f","0370","0371","0372","0373","0374","0375","0376","0377","0378","0379","0380","0381","0382","0383"]],
+["Hoenn 6","Hoenn",["0384","0385","0386","0386-attack","0386-defense","0386-speed"]],
+["Sinnoh 1","Sinnoh",["0387","0388","0389","0390","0391","0392","0393","0394","0395","0396","0396-f","0397","0397-f","0398","0398-f","0399","0399-f","0400","0400-f","0401","0401-f","0402","0402-f","0403","0403-f","0404","0404-f","0405","0405-f","0406"]],
+["Sinnoh 2","Sinnoh",["0407","0407-f","0408","0409","0410","0411","0412","0412-sandy","0412-trash","0413","0413-sandy","0413-trash","0414","0415","0415-f","0416","0417","0417-f","0418","0418-f","0419","0419-f","0420","0421","0422","0422-east","0423","0423-east","0424","0424-f"]],
+["Sinnoh 3","Sinnoh",["0425","0426","0427","0428","0429","0430","0431","0432","0433","0434","0435","0436","0437","0438","0439","0440","0441","0442","0443","0443-f","0444","0444-f","0445","0445-f","0446","0447","0448","0449","0449-f","0450"]],
+["Sinnoh 4","Sinnoh",["0450-f","0451","0452","0453","0453-f","0454","0454-f","0455","0456","0456-f","0457","0457-f","0458","0459","0459-f","0460","0460-f","0461","0461-f","0462","0463","0464","0464-f","0465","0465-f","0466","0467","0468","0469","0470"]],
+["Sinnoh 5","Sinnoh",["0471","0472","0473","0473-f","0474","0475","0476","0477","0478","0479","0479-heat","0479-wash","0479-frost","0479-fan","0479-mow","0480","0481","0482","0483","0484","0485","0486","0487","0488","0489","0490","0491","0492","0492-sky","0493"]],
+["Unova 1","Unova",["0494","0495","0496","0497","0498","0499","0500","0501","0502","0503","0504","0505","0506","0507","0508","0509","0510","0511","0512","0513","0514","0515","0516","0517","0518","0519","0520","0521","0521-f","0522"]],
+["Unova 2","Unova",["0523","0524","0525","0526","0527","0528","0529","0530","0531","0532","0533","0534","0535","0536","0537","0538","0539","0540","0541","0542","0543","0544","0545","0546","0547","0548","0549","0550","0550-blue-striped","0551"]],
+["Unova 3","Unova",["0552","0553","0554","0555","0556","0557","0558","0559","0560","0561","0562","0563","0564","0565","0566","0567","0568","0569","0570","0571","0572","0573","0574","0575","0576","0577","0578","0579","0580","0581"]],
+["Unova 4","Unova",["0582","0583","0584","0585","0585-summer","0585-autumn","0585-winter","0586","0586-summer","0586-autumn","0586-winter","0587","0588","0589","0590","0591","0592","0592-f","0593","0593-f","0594","0595","0596","0597","0598","0599","0600","0601","0602","0603"]],
+["Unova 5","Unova",["0604","0605","0606","0607","0608","0609","0610","0611","0612","0613","0614","0615","0616","0617","0618","0619","0620","0621","0622","0623","0624","0625","0626","0627","0628","0629","0630","0631","0632","0633"]],
+["Unova 6","Unova",["0634","0635","0636","0637","0638","0639","0640","0641","0641-therian","0642","0642-therian","0643","0644","0645","0645-therian","0646","0647","0647-resolute","0648","0649"]],
+["Kalos 1","Kalos",["0650","0651","0652","0653","0654","0655","0656","0657","0658","0659","0660","0661","0662","0663","0664","0665","0666","0667","0668","0668-f","0669","0670","0671","0672","0673","0674","0675","0676","0677","0678"]],
+["Kalos 2","Kalos",["0678-f","0679","0680","0681","0682","0683","0684","0685","0686","0687","0688","0689","0690","0691","0692","0693","0694","0695","0696","0697","0698","0699","0700","0701","0702","0703","0704","0705","0706","0707"]],
+["Kalos 3","Kalos",["0708","0709","0710","0710-small","0710-large","0710-super","0711","0711-small","0711-large","0711-super","0712","0713","0714","0715","0716","0717","0718","0719","0720","0721","0718-10","0720-unbound"]],
+["Trims & Flowers","Kalos",["0676","0676-heart","0676-star","0676-diamond","0676-debutante","0676-matron","0676-dandy","0676-la-reine","0676-kabuki","0676-pharaoh","0669","0669-yellow","0669-orange","0669-blue","0669-white","0670","0670-yellow","0670-orange","0670-blue","0670-white","0670-eternal","0671","0671-yellow","0671-orange","0671-blue","0671-white"]],
+["Vivillon Patt.","Kalos",["0666","0666-polar","0666-tundra","0666-continental","0666-garden","0666-elegant","0666-meadow","0666-modern","0666-marine","0666-archipelago","0666-high-plains","0666-sandstorm","0666-river","0666-monsoon","0666-savanna","0666-sun","0666-ocean","0666-jungle","0666-fancy","0666-pokeball"]],
+["Alola 1","Alola",["0722","0723","0724","0725","0726","0727","0728","0729","0730","0731","0732","0733","0734","0735","0736","0737","0738","0739","0740","0741","0741-pom-pom","0741-pau","0741-sensu","0742","0743","0744","0745","0745-midnight","0745-dusk","0746"]],
+["Alola 2","Alola",["0747","0748","0749","0750","0751","0752","0753","0754","0755","0756","0757","0758","0759","0760","0761","0762","0763","0764","0765","0766","0767","0768","0769","0770","0771","0772","0773","0774-red","0774-orange","0774-yellow"]],
+["Alola 3","Alola",["0774-green","0774-blue","0774-indigo","0774-violet","0775","0776","0777","0778","0779","0780","0781","0782","0783","0784","0785","0786","0787","0788","0789","0790","0791","0792","0793","0794","0795","0796","0797","0798","0799","0800"]],
+["Alola 4 & Other","Alola",["0801","0801-original","0802","0803","0804","0805","0806","0807","0808","0809","0019-alola","0020-alola","0026-alola","0027-alola","0028-alola","0037-alola","0038-alola","0050-alola","0051-alola","0052-alola","0053-alola","0074-alola","0075-alola","0076-alola","0088-alola","0089-alola","0103-alola","0105-alola"]],
+["Galar 1","Galar",["0810","0811","0812","0813","0814","0815","0816","0817","0818","0819","0820","0821","0822","0823","0824","0825","0826","0827","0828","0829","0830","0831","0832","0833","0834","0835","0836","0837","0838","0839"]],
+["Galar 2","Galar",["0840","0841","0842","0843","0844","0845","0846","0847","0848","0849","0849-low-key","0850","0851","0852","0853","0854","0855","0856","0857","0858","0859","0860","0861","0862","0863","0864","0865","0866","0867","0868"]],
+["Galar 3","Galar",["0869","0870","0871","0872","0873","0874","0875","0876","0876-f","0877","0878","0879","0880","0881","0882","0883","0884","0885","0886","0887","0888","0888-crowned","0889","0889-crowned","0890","0891","0892","0892-rapid-strike","0893","0894"]],
+["Galar 4 & Other","Galar",["0895","0896","0897","0898","0898-ice","0898-shadow","0052-galar","0077-galar","0078-galar","0079-galar","0080-galar","0083-galar","0110-galar","0122-galar","0144-galar","0145-galar","0146-galar","0199-galar","0222-galar","0263-galar","0264-galar","0554-galar","0555-galar","0562-galar","0618-galar"]],
+["Hisui","Hisui",["0899","0900","0901","0902","0902-f","0903","0904","0905","0905-therian","0058-hisui","0059-hisui","0100-hisui","0101-hisui","0157-hisui","0211-hisui","0215-hisui","0503-hisui","0549-hisui","0550-white-striped","0570-hisui","0571-hisui","0628-hisui","0705-hisui","0706-hisui","0713-hisui","0724-hisui"]],
+["Paldea 1","Paldea",["0906","0907","0908","0909","0910","0911","0912","0913","0914","0915","0916","0916-f","0917","0918","0919","0920","0921","0922","0923","0924","0925","0925-family-of-three","0926","0927","0928","0929","0930","0931","0932","0933"]],
+["Paldea 2","Paldea",["0934","0935","0936","0937","0938","0939","0940","0941","0942","0943","0944","0945","0946","0947","0948","0949","0950","0951","0952","0953","0954","0955","0956","0957","0958","0959","0960","0961","0962","0963"]],
+["Paldea 3","Paldea",["0964","0964-hero","0965","0966","0967","0968","0969","0970","0971","0972","0973","0974","0975","0976","0977","0978","0978-curly","0978-droopy","0978-stretchy","0979","0980","0981","0982","0983","0984","0985","0986","0987","0988","0989"]],
+["Paldea 4","Paldea",["0990","0991","0992","0993","0994","0995","0996","0997","0998","0999","0999-roaming","1000","1001","1002","1003","1004","1005","1006","1007","1008","1009","1010","1011","1012","1013","1014","1015","1016","1017","1017-wellspring"]],
+["Paldea 5 & Other","Paldea",["1017-hearthflame","1017-cornerstone","1018","1019","1020","1021","1022","1023","1024","1025","0128-paldea-combat","0128-paldea-blaze","0128-paldea-aqua","0194-paldea"]]
+];
+
+// ─── REGION METADATA ───
+const REGIONS = {
+  "Kanto":   {label:"Gen I — Kanto",    color:"#e94560"},
+  "Johto":   {label:"Gen II — Johto",   color:"#f0a500"},
+  "Hoenn":   {label:"Gen III — Hoenn",   color:"#00b4d8"},
+  "Sinnoh":  {label:"Gen IV — Sinnoh",  color:"#8338ec"},
+  "Unova":   {label:"Gen V — Unova",    color:"#06d6a0"},
+  "Kalos":   {label:"Gen VI — Kalos",   color:"#ff6b6b"},
+  "Alola":   {label:"Gen VII — Alola",  color:"#ffd166"},
+  "Galar":   {label:"Gen VIII — Galar", color:"#118ab2"},
+  "Hisui":   {label:"Gen VIII — Hisui", color:"#7b68ee"},
+  "Paldea":  {label:"Gen IX — Paldea",  color:"#ef476f"},
+};
+
+// ─── STATE ───
+const LS_KEY = "livingdex_v2";
+let caught = {};
+function load() { try { caught = JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch { caught = {}; } }
+function save() { localStorage.setItem(LS_KEY, JSON.stringify(caught)); }
+
+// ─── BUILD ───
+function build() {
+  const root = document.getElementById("root");
+  const nav = document.getElementById("gnav");
+  root.innerHTML = "";
+  nav.innerHTML = "";
+  let currentRegion = null;
+  let regionDiv = null;
+
+  // Collect all unique sprite IDs for search
+  window._allEntries = [];
+
+  BOXES.forEach((box, bi) => {
+    const [boxName, region, entries] = box;
+    const rm = REGIONS[region];
+
+    // New region section
+    if (region !== currentRegion) {
+      currentRegion = region;
+      regionDiv = document.createElement("div");
+      regionDiv.className = "region";
+      regionDiv.id = "region-" + region.toLowerCase();
+
+      // Region header
+      const rh = document.createElement("div");
+      rh.className = "region-hdr";
+      rh.style.borderLeftColor = rm.color;
+      rh.id = "rh-" + region.toLowerCase();
+      rh.innerHTML = `<span>${rm.label}</span><span class="rcount" data-region="${region}"></span>`;
+      regionDiv.appendChild(rh);
+
+      // Boxes wrapper for flow layout
+      const bw = document.createElement("div");
+      bw.className = "boxes-wrap";
+      regionDiv.appendChild(bw);
+      regionDiv._bw = bw;
+
+      root.appendChild(regionDiv);
+
+      // Nav dot
+      const dot = document.createElement("a");
+      dot.style.background = rm.color;
+      dot.title = rm.label;
+      dot.dataset.region = region;
+      dot.onclick = () => document.getElementById("rh-" + region.toLowerCase()).scrollIntoView({behavior:"smooth"});
+      dot.innerHTML = `<span class="tip">${rm.label}</span>`;
+      nav.appendChild(dot);
+    }
+
+    // Box
+    const boxEl = document.createElement("div");
+    boxEl.className = "box";
+    boxEl.dataset.region = region;
+
+    const bh = document.createElement("div");
+    bh.className = "box-hdr";
+    bh.innerHTML = `<span>${boxName}</span><span class="bc" data-box="${bi}">0/${entries.length}</span>`;
+    boxEl.appendChild(bh);
+
+    const grid = document.createElement("div");
+    grid.className = "box-grid";
+
+    // Fill to 30 slots (5 rows × 6)
+    const slots = [...entries];
+    while (slots.length < 30 && slots.length > 0) slots.push(null);
+
+    slots.forEach(sid => {
+      const slot = document.createElement("div");
+      if (!sid) {
+        slot.className = "slot empty";
+        slot.innerHTML = `<div style="width:75%;aspect-ratio:1"></div>`;
+        grid.appendChild(slot);
+        return;
+      }
+
+      const name = getName(sid);
+      const uid = boxName + ":" + sid; // unique ID for tracking (handles dupes across boxes)
+      slot.className = "slot" + (caught[uid] ? " caught" : "");
+      slot.dataset.uid = uid;
+      slot.dataset.sid = sid;
+      slot.dataset.name = name.toLowerCase();
+      slot.id = "s-" + bi + "-" + sid;
+      slot.title = "#" + sid.split("-")[0] + " " + name;
+
+      slot.innerHTML = `<img src="${spriteUrl(sid)}" alt="${name}" loading="lazy" onerror="this.style.opacity='.2'" /><div class="nm">${name}</div><div class="num">#${sid.split("-")[0]}</div>`;
+      slot.addEventListener("click", () => toggle(uid, slot));
+      grid.appendChild(slot);
+
+      window._allEntries.push({uid, sid, name, elId: slot.id});
+    });
+
+    boxEl.appendChild(grid);
+    regionDiv._bw.appendChild(boxEl);
+  });
+
+  updateStats();
+}
+
+function toggle(uid, slot) {
+  const wasCaught = !!caught[uid];
+  if (wasCaught) { delete caught[uid]; slot.classList.remove("caught"); }
+  else { caught[uid] = 1; slot.classList.add("caught"); createSparkles(slot); }
+  save();
+  updateStats();
+  slot.classList.remove("popping");
+  void slot.offsetWidth;
+  slot.classList.add("popping");
+  slot.addEventListener("animationend", () => slot.classList.remove("popping"), {once:true});
+}
+
+function createSparkles(el) {
+  const rect = el.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const colors = ["#4ade80","#86efac","#fbbf24","#6ee7b7"];
+  for (let i = 0; i < 8; i++) {
+    const s = document.createElement("div");
+    s.className = "sparkle";
+    const angle = (i / 8) * Math.PI * 2 + (Math.random() - .5) * .6;
+    const dist = 16 + Math.random() * 18;
+    const size = 3 + Math.random() * 3;
+    s.style.cssText = `left:${cx}px;top:${cy}px;width:${size}px;height:${size}px;background:${colors[i%colors.length]};--tx:${(Math.cos(angle)*dist).toFixed(1)}px;--ty:${(Math.sin(angle)*dist).toFixed(1)}px;animation-delay:${i*20}ms`;
+    document.body.appendChild(s);
+    s.addEventListener("animationend", () => s.remove(), {once:true});
+  }
+}
+
+function updateStats() {
+  const total = window._allEntries.length;
+  const c = Object.keys(caught).length;
+  document.getElementById("cc").textContent = c;
+  document.getElementById("tc").textContent = total;
+  document.getElementById("pb").style.width = ((c / total) * 100).toFixed(1) + "%";
+
+  // Region counts
+  const regionCounts = {};
+  BOXES.forEach((box, bi) => {
+    const [, region, entries] = box;
+    if (!regionCounts[region]) regionCounts[region] = {total: 0, caught: 0};
+    entries.forEach(sid => {
+      if (!sid) return;
+      regionCounts[region].total++;
+      const uid = box[0] + ":" + sid;
+      if (caught[uid]) regionCounts[region].caught++;
+    });
+  });
+  document.querySelectorAll("[data-region]").forEach(el => {
+    const r = el.dataset.region;
+    const rc = regionCounts[r];
+    if (rc) el.textContent = rc.caught + "/" + rc.total;
+  });
+
+  // Box counts
+  BOXES.forEach((box, bi) => {
+    const el = document.querySelector(`[data-box="${bi}"]`);
+    if (!el) return;
+    const [boxName, , entries] = box;
+    const bc = entries.filter(sid => sid && caught[boxName + ":" + sid]).length;
+    el.textContent = bc + "/" + entries.length;
+  });
+}
+
+// ─── SEARCH ───
+const si = document.getElementById("si");
+const sr = document.getElementById("sr");
+let searchTO;
+
+si.addEventListener("input", () => { clearTimeout(searchTO); searchTO = setTimeout(doSearch, 120); });
+si.addEventListener("keydown", e => {
+  const items = sr.querySelectorAll(".sri");
+  const act = sr.querySelector(".sri.act");
+  if (e.key === "ArrowDown") { e.preventDefault(); if (!act && items.length) items[0].classList.add("act"); else if (act?.nextElementSibling) { act.classList.remove("act"); act.nextElementSibling.classList.add("act"); act.nextElementSibling.scrollIntoView({block:"nearest"}); } }
+  else if (e.key === "ArrowUp") { e.preventDefault(); if (act?.previousElementSibling) { act.classList.remove("act"); act.previousElementSibling.classList.add("act"); act.previousElementSibling.scrollIntoView({block:"nearest"}); } }
+  else if (e.key === "Enter") { e.preventDefault(); if (act) act.click(); else if (items.length) items[0].click(); }
+  else if (e.key === "Escape") { sr.classList.remove("open"); si.blur(); }
+});
+si.addEventListener("focus", () => { if (si.value.trim()) doSearch(); });
+document.addEventListener("click", e => { if (!e.target.closest(".search-wrap")) sr.classList.remove("open"); });
+
+function doSearch() {
+  const q = si.value.trim().toLowerCase();
+  sr.innerHTML = "";
+  if (!q) { sr.classList.remove("open"); return; }
+
+  const matches = window._allEntries.filter(e =>
+    e.name.toLowerCase().includes(q) || e.sid.includes(q)
+  ).slice(0, 25);
+
+  if (!matches.length) {
+    sr.innerHTML = `<div class="sri" style="color:var(--dim);cursor:default">No results</div>`;
+    sr.classList.add("open");
+    return;
+  }
+
+  // Deduplicate by sid for display
+  const seen = new Set();
+  matches.forEach(m => {
+    if (seen.has(m.sid)) return;
+    seen.add(m.sid);
+    const item = document.createElement("div");
+    item.className = "sri";
+    item.innerHTML = `<img src="${spriteUrl(m.sid)}" alt="${m.name}"/><span class="sn">#${m.sid.split("-")[0]}</span><span>${m.name}</span>${caught[m.uid]?'<span class="caught-badge">✓</span>':''}`;
+    item.addEventListener("click", () => scrollTo(m.elId));
+    sr.appendChild(item);
+  });
+  sr.classList.add("open");
+}
+
+function scrollTo(elId) {
+  sr.classList.remove("open");
+  si.value = "";
+  const el = document.getElementById(elId);
+  if (!el) return;
+  document.querySelectorAll(".slot.hl").forEach(s => s.classList.remove("hl"));
+  el.scrollIntoView({behavior:"smooth", block:"center"});
+  setTimeout(() => { el.classList.add("hl"); setTimeout(() => el.classList.remove("hl"), 2200); }, 350);
+}
+
+// ─── BULK ───
+function bulkMark(mark) {
+  const msg = mark ? "Mark ALL as caught?" : "Release ALL?";
+  if (!confirm(msg)) return;
+  window._allEntries.forEach(e => { if (mark) caught[e.uid] = 1; else delete caught[e.uid]; });
+  save();
+  document.querySelectorAll(".slot:not(.empty)").forEach(s => { if (mark) s.classList.add("caught"); else s.classList.remove("caught"); });
+  updateStats();
+}
+
+// ─── EXPORT / IMPORT ───
+function exportD() {
+  const blob = new Blob([JSON.stringify(caught, null, 2)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "livingdex-save.json"; a.click(); URL.revokeObjectURL(a.href);
+}
+function importD() {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json";
+  inp.addEventListener("change", () => {
+    const f = inp.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { try { caught = JSON.parse(r.result); save(); build(); } catch { alert("Invalid file"); } };
+    r.readAsText(f);
+  });
+  inp.click();
+}
+
+// ─── BACK TO TOP ───
+window.addEventListener("scroll", () => { document.getElementById("btt").classList.toggle("vis", window.scrollY > 400); });
+
+// ─── KEYBOARD ───
+document.addEventListener("keydown", e => { if (e.key === "/" && !e.ctrlKey && !e.metaKey && document.activeElement !== si) { e.preventDefault(); si.focus(); } });
+
+// ─── ZOOM & LAYOUT ───
+const zoomSlider = document.getElementById("zoomSlider");
+const zoomVal = document.getElementById("zoomVal");
+let currentLayout = localStorage.getItem("ldex_layout") || "flow";
+
+// Restore saved zoom
+const savedZoom = localStorage.getItem("ldex_zoom");
+if (savedZoom) { zoomSlider.value = savedZoom; }
+applyZoom(parseInt(zoomSlider.value));
+
+zoomSlider.addEventListener("input", () => {
+  const v = parseInt(zoomSlider.value);
+  applyZoom(v);
+  localStorage.setItem("ldex_zoom", v);
+});
+
+function applyZoom(pct) {
+  const z = pct / 100;
+  document.documentElement.style.setProperty("--zoom", z);
+  zoomVal.textContent = pct + "%";
+  // Hide names at very small zoom
+  document.querySelectorAll(".slot .nm, .slot .num").forEach(el => {
+    el.style.display = pct < 35 ? "none" : "";
+  });
+}
+
+function setLayout(mode) {
+  currentLayout = mode;
+  localStorage.setItem("ldex_layout", mode);
+  document.getElementById("lbFlow").classList.toggle("active", mode === "flow");
+  document.getElementById("lbSingle").classList.toggle("active", mode === "single");
+  document.querySelectorAll(".box").forEach(b => {
+    if (mode === "single") {
+      b.style.width = "100%";
+      b.style.maxWidth = "520px";
+    } else {
+      b.style.width = "";
+      b.style.maxWidth = "";
+    }
+  });
+}
+
+// ─── GITHUB SYNC ───
+const GH_KEY = "ldex_gh";
+let ghConfig = null;
+let syncTimer = null;
+let ghFileSha = null;
+
+function loadGHConfig() {
+  try { ghConfig = JSON.parse(localStorage.getItem(GH_KEY)); } catch { ghConfig = null; }
+}
+
+function openGHModal() {
+  loadGHConfig();
+  if (ghConfig) {
+    document.getElementById("ghToken").value = ghConfig.token || "";
+    document.getElementById("ghRepo").value = ghConfig.repo || "";
+    document.getElementById("ghPath").value = ghConfig.path || "progress.json";
+    document.getElementById("ghBranch").value = ghConfig.branch || "main";
+  }
+  document.getElementById("ghTestMsg").textContent = "";
+  document.getElementById("ghModal").classList.add("open");
+}
+
+function closeGHModal() {
+  document.getElementById("ghModal").classList.remove("open");
+}
+
+function saveGHSettings() {
+  const token = document.getElementById("ghToken").value.trim();
+  const repo = document.getElementById("ghRepo").value.trim();
+  const path = document.getElementById("ghPath").value.trim() || "progress.json";
+  const branch = document.getElementById("ghBranch").value.trim() || "main";
+  if (!token || !repo) { document.getElementById("ghTestMsg").textContent = "Token and repo are required."; return; }
+  ghConfig = { token, repo, path, branch };
+  localStorage.setItem(GH_KEY, JSON.stringify(ghConfig));
+  closeGHModal();
+  syncToGH();
+}
+
+async function testGH() {
+  const msg = document.getElementById("ghTestMsg");
+  const token = document.getElementById("ghToken").value.trim();
+  const repo = document.getElementById("ghRepo").value.trim();
+  if (!token || !repo) { msg.textContent = "Fill in token and repo first."; msg.style.color = "#e94560"; return; }
+  msg.textContent = "Testing..."; msg.style.color = "var(--dim)";
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.ok) { msg.textContent = "Connected! Repo found."; msg.style.color = "var(--green)"; }
+    else { msg.textContent = "Error: " + (await res.json()).message; msg.style.color = "#e94560"; }
+  } catch (e) { msg.textContent = "Network error: " + e.message; msg.style.color = "#e94560"; }
+}
+
+function setSyncStatus(state, text) {
+  const dot = document.getElementById("syncDot");
+  const txt = document.getElementById("syncText");
+  dot.className = "dot " + state;
+  txt.textContent = text;
+}
+
+async function loadFromGH() {
+  if (!ghConfig) { setSyncStatus("", "Local only"); return; }
+  setSyncStatus("busy", "Loading...");
+  try {
+    const res = await fetch(`https://api.github.com/repos/${ghConfig.repo}/contents/${ghConfig.path}?ref=${ghConfig.branch}`, {
+      headers: { Authorization: `Bearer ${ghConfig.token}`, Accept: "application/vnd.github.v3+json" }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      ghFileSha = data.sha;
+      const content = JSON.parse(atob(data.content));
+      // Merge: GitHub data wins for entries that exist there
+      caught = content;
+      save();
+      build();
+      setLayout(currentLayout);
+      applyZoom(parseInt(zoomSlider.value));
+      setSyncStatus("ok", "Synced from GitHub");
+    } else if (res.status === 404) {
+      // File doesn't exist yet, that's fine — we'll create it on first save
+      ghFileSha = null;
+      setSyncStatus("ok", "GitHub ready (new file)");
+    } else {
+      const err = await res.json();
+      setSyncStatus("err", err.message || "Load failed");
+    }
+  } catch (e) { setSyncStatus("err", "Load error"); }
+}
+
+async function syncToGH() {
+  if (!ghConfig) return;
+  setSyncStatus("busy", "Saving...");
+  try {
+    // Get current SHA first (file may have been updated)
+    const getRes = await fetch(`https://api.github.com/repos/${ghConfig.repo}/contents/${ghConfig.path}?ref=${ghConfig.branch}`, {
+      headers: { Authorization: `Bearer ${ghConfig.token}`, Accept: "application/vnd.github.v3+json" }
+    });
+    if (getRes.ok) {
+      const existing = await getRes.json();
+      ghFileSha = existing.sha;
+    } else if (getRes.status === 404) {
+      ghFileSha = null;
+    }
+
+    const body = {
+      message: "Update living dex progress",
+      content: btoa(unescape(encodeURIComponent(JSON.stringify(caught, null, 2)))),
+      branch: ghConfig.branch
+    };
+    if (ghFileSha) body.sha = ghFileSha;
+
+    const res = await fetch(`https://api.github.com/repos/${ghConfig.repo}/contents/${ghConfig.path}`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${ghConfig.token}`, Accept: "application/vnd.github.v3+json", "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    if (res.ok) {
+      const result = await res.json();
+      ghFileSha = result.content.sha;
+      setSyncStatus("ok", "Saved to GitHub");
+    } else {
+      const err = await res.json();
+      setSyncStatus("err", err.message || "Save failed");
+    }
+  } catch (e) { setSyncStatus("err", "Sync error"); }
+}
+
+// Debounced sync — waits 3s after last change before pushing to GitHub
+function debouncedSync() {
+  if (!ghConfig) return;
+  clearTimeout(syncTimer);
+  setSyncStatus("busy", "Pending...");
+  syncTimer = setTimeout(syncToGH, 3000);
+}
+
+// Patch the save function to also trigger GitHub sync
+const _origSave = save;
+save = function() {
+  _origSave();
+  debouncedSync();
+};
+
+// Close modal on backdrop click
+document.getElementById("ghModal").addEventListener("click", function(e) {
+  if (e.target === this) closeGHModal();
+});
+
+// ─── INIT ───
+load();
+loadGHConfig();
+build();
+setLayout(currentLayout);
+applyZoom(parseInt(zoomSlider.value));
+setupAnimations();
+// Load from GitHub after page renders
+if (ghConfig) { loadFromGH(); }
+
+// ─── ANIMATIONS ───
+function setupAnimations() {
+  // Staggered box reveal on scroll
+  const boxObserver = new IntersectionObserver((entries) => {
+    let delay = 0;
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        setTimeout(() => entry.target.classList.add("visible"), delay);
+        delay += 35;
+        boxObserver.unobserve(entry.target);
+      }
+    });
+  }, { rootMargin: "0px 0px -40px 0px", threshold: 0.04 });
+  document.querySelectorAll(".box").forEach(b => boxObserver.observe(b));
+
+  // Nav active state on scroll
+  const regionObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      const region = entry.target.id.replace("rh-","");
+      const capitalised = region.charAt(0).toUpperCase() + region.slice(1);
+      const dot = document.querySelector(`.gen-nav a[data-region="${capitalised}"]`);
+      if (dot) dot.classList.toggle("nav-active", entry.isIntersecting);
+    });
+  }, { rootMargin: "-20% 0px -70% 0px" });
+  document.querySelectorAll(".region-hdr[id]").forEach(rh => regionObserver.observe(rh));
+
+  // Region header color theming
+  document.querySelectorAll(".region-hdr").forEach(rh => {
+    const region = rh.id?.replace("rh-","");
+    if (!region) return;
+    const capitalised = region.charAt(0).toUpperCase() + region.slice(1);
+    const color = REGIONS[capitalised]?.color;
+    if (color) {
+      rh.style.borderLeftColor = color;
+      rh.style.background = `linear-gradient(90deg, ${color}18, transparent)`;
+    }
+  });
+
+  // Box top-border region theming
+  document.querySelectorAll(".box[data-region]").forEach(box => {
+    const color = REGIONS[box.dataset.region]?.color;
+    if (color) box.style.borderTop = `2px solid ${color}55`;
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Claude Code documentation
+CLAUDE.md
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor directories
+.vscode/
+.idea/
+
+# Local save exports (not meant to be committed)
+livingdex-save.json
+progress.json
